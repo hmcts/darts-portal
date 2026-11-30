@@ -105,10 +105,7 @@ describe('ARM maintenance', () => {
   const openArchivedTranscript = (journey) => {
     if (journey === 'Your transcripts') {
       cy.get('.moj-primary-navigation__link').contains('Your transcripts').click();
-      cy.contains('tr', 'C20220620001')
-        .should('contain', 'Court log')
-        .contains('View')
-        .click();
+      cy.contains('tr', 'C20220620001').should('contain', 'Court log').contains('View').click();
     } else {
       cy.contains('Search').click();
       cy.get('#case_number').type('C20220620001');
