@@ -190,6 +190,7 @@ describe('TranscriptionService', () => {
         status: 'Awaiting Authorisation',
         requestor_comments: 'comment',
         received: '2023-06-01T00:00:00Z',
+        is_archived: false,
       };
 
       const mappedTranscription: TranscriptionDetails = {
@@ -225,6 +226,7 @@ describe('TranscriptionService', () => {
           userId: 3,
           fullName: 'test user',
         },
+        isArchived: false,
       };
 
       let result = {} as TranscriptionDetails;
@@ -491,6 +493,7 @@ describe('TranscriptionService', () => {
       isManual: false,
       hearingId: 0,
       courthouseId: 0,
+      isArchived: false,
     };
 
     it('should correctly transform TranscriptionDetails to a case details object', () => {
@@ -630,6 +633,7 @@ describe('TranscriptionService', () => {
         requestorComments: 'Please expedite my request',
         isManual: false,
         legacyComments: ['Comment 1', 'Comment 2'],
+        isArchived: false,
       };
 
       const assignDetails = service.getAssignDetailsFromTranscript(transcript);
@@ -693,6 +697,7 @@ describe('TranscriptionService', () => {
         requestorComments: 'Please expedite my request',
         isManual: false,
         legacyComments: undefined,
+        isArchived: false,
       };
 
       const assignDetails = service.getAssignDetailsFromTranscript(transcript);

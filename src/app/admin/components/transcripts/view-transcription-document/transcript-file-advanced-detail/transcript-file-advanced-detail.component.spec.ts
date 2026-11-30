@@ -71,6 +71,7 @@ describe('TranscriptFileAdvancedDetailComponent', () => {
     transcriptionObjectId: 0,
     isManual: false,
     hearingId: 0,
+    isArchived: false,
   };
 
   beforeEach(async () => {

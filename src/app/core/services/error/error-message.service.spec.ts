@@ -35,7 +35,7 @@ describe('ErrorMessageService', () => {
       expect(navigateSpy).not.toHaveBeenCalled();
     });
 
-    it.each(['/api/audio-requests/playback', '/api/audio-requests/download'])(
+    it.each(['/api/audio-requests/playback', '/api/audio-requests/download', '/api/transcriptions/9/document'])(
       'should not change route when a 503 is returned from %s',
       (url) => {
         const error = new HttpErrorResponse({ status: 503, url });
@@ -82,14 +82,17 @@ describe('ErrorMessageService', () => {
   });
 
   describe('Global error handling', () => {
-    it('should route to internal-error page on 500 response', () => {
-      const error = new HttpErrorResponse({ status: 500 });
-      const navigateSpy = jest.spyOn(mockRouter, 'navigateByUrl');
+    it.each(['/api/courthouses', '/api/transcriptions', '/api/transcriptions/9'])(
+      'should route to internal-error page when a 503 is returned from %s',
+      (url) => {
+        const error = new HttpErrorResponse({ status: 503, url });
+        const navigateSpy = jest.spyOn(mockRouter, 'navigateByUrl');
 
-      service.handleErrorMessage(error);
+        service.handleErrorMessage(error);
 
-      expect(navigateSpy).toHaveBeenCalledWith('internal-error');
-    });
+        expect(navigateSpy).toHaveBeenCalledWith('internal-error');
+      }
+    );
 
     it('should route to internal-error page on 503 response from an unsubscribed endpoint', () => {
       const error = new HttpErrorResponse({ status: 503, url: '/api/courthouses' });

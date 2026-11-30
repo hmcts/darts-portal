@@ -284,6 +284,7 @@ describe('TranscriptionAdminService', () => {
         user_full_name: 'Eric Bristow',
         is_system_user: false,
       },
+      is_archived: false,
     } as TranscriptionAdminDetailsData;
 
     const expectedData = {
@@ -327,6 +328,7 @@ describe('TranscriptionAdminService', () => {
         userId: 1,
         isSystemUser: false,
       },
+      isArchived: false,
     } as unknown as TranscriptionAdminDetails;
 
     let result: TranscriptionAdminDetails | null = null;
