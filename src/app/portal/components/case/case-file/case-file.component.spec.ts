@@ -303,7 +303,7 @@ describe('CaseFileComponent', () => {
       expect(getDisplayedNamesAndBreaks()).toEqual(['Ben Lewis', '<br>', 'Priya Shah', '<br>']);
     });
   });
-  
+
   describe('Linked cases', () => {
     function getLinkedCasesList(): HTMLElement | null {
       const headings = Array.from(fixture.nativeElement.querySelectorAll('h2.govuk-heading-s')) as HTMLElement[];
