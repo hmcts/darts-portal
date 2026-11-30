@@ -27,6 +27,7 @@ const subscribedEndpoints = [
   { endpoint: new RegExp(`/api/cases/${regexIdPlaceholder}/transcripts`), responses: [403, 404] },
   { endpoint: new RegExp(`/api/cases/${regexIdPlaceholder}/events`), responses: [404] },
   { endpoint: new RegExp(`/api/cases/${regexIdPlaceholder}/annotations`), responses: [404] },
+  { endpoint: new RegExp(`/api/transcriptions/${regexIdPlaceholder}/document`), responses: [503] },
 ];
 
 //Contains endpoints where errors will be ignored

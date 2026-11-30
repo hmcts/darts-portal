@@ -42,6 +42,7 @@ import { OrderConfirmationComponent } from './order-confirmation/order-confirmat
 import { RequestPlaybackAudioComponent } from './request-playback-audio/request-playback-audio.component';
 import { GovukBannerComponent } from '@common/govuk-banner/govuk-banner.component';
 import { HttpErrorResponse } from '@angular/common/http';
+import { ARM_MAINTENANCE_AUDIO_MESSAGE } from '@constants/arm-maintenance-messages';
 
 @Component({
   selector: 'app-hearing',
@@ -88,11 +89,7 @@ export class HearingComponent implements OnInit {
   title = inject(Title);
   armMaintenanceError = false;
 
-  readonly armMaintenanceMessage =
-    'The audio you have requested has been archived. ' +
-    'The archive service is currently unavailable due to maintenance, ' +
-    'so we are unable to retrieve your recording at this time. ' +
-    'Please try again tomorrow.';
+  readonly armMaintenanceMessage = ARM_MAINTENANCE_AUDIO_MESSAGE;
 
   audioTimes: { startTime: DateTime; endTime: DateTime } | null = null;
   private _state: HearingPageState = 'Default';
