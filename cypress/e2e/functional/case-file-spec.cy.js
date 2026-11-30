@@ -59,14 +59,14 @@ describe('Case file screen', () => {
       setUpdatedJudgeLabelFlag(true);
       stubHearingNames();
 
-      cy.visit('/case/21');
+      cy.visit('/case/5');
       cy.wait(['@getJudgeLabelConfig', '@getCaseHearings']);
     });
 
     it('should display the case headings in the case file when updated-judge-label is enabled', () => {
       cy.get('app-case-file').should('exist');
 
-      cy.get('app-govuk-heading h1').should('contain.text', 'C20220622021');
+      cy.get('app-govuk-heading h1').should('contain.text', 'C20220620005');
       cy.get('app-govuk-heading .govuk-caption-l').should('contain.text', 'Case ID');
 
       const headings = [
@@ -75,7 +75,7 @@ describe('Case file screen', () => {
         'Prosecutor(s)',
         'Defence(s)',
         'Defendant(s)',
-        'Linked case(s)',
+        //'Linked case(s)' - this field does not appear in C20220620005 so will be checked elsewhere
         'Retained until',
       ];
 
@@ -211,6 +211,11 @@ describe('Case file screen', () => {
       cy.contains('h2.govuk-heading-s', 'Linked case(s)').next('ul').contains('a', 'C20220622024').click();
       cy.url().should('include', '/case/24');
       cy.get('app-govuk-heading h1').should('contain.text', 'C20220622024');
+    });
+
+    it('should display linked cases label when a case has some', () => {
+      cy.visit('/case/21');
+      cy.contains('h2.govuk-heading-s', 'Linked case(s)').should('exist');
     });
 
     it('should not display linked cases when a case has none', () => {
