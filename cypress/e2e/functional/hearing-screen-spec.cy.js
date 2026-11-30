@@ -20,7 +20,7 @@ describe('Hearing Screen', () => {
       cy.get('#hearingsTable').should('contain', '1 Sep 2023');
       cy.get('#hearingsTable a').contains('1 Sep 2023').click();
       cy.get('#hearing-transcripts-tab').click();
-      cy.get('#hearing-transcripts-tab .count').should('contain', 3);
+      cy.get('#hearing-transcripts-tab .count').should('contain', 4);
       cy.get('.govuk-button').should('contain', 'Request a new transcript');
       cy.get('#transcriptsTable').should('contain', 'Sentencing remarks');
       cy.a11y();

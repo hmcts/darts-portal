@@ -300,7 +300,7 @@ describe('Case file screen', () => {
         cy.get('#hearingsTable')
           .find('.govuk-table__row')
           .then((rows) => {
-            expect(rows.length).equal(7);
+            expect(rows.length).equal(8);
           });
 
         cy.a11y();
@@ -350,7 +350,7 @@ describe('Case file screen', () => {
       });
 
       it('Transcript count', () => {
-        cy.get('#transcripts-tab .count').should('contain', '7');
+        cy.get('#transcripts-tab .count').should('contain', '8');
       });
 
       it('Displays table of transcripts', () => {
@@ -359,7 +359,7 @@ describe('Case file screen', () => {
         cy.get('#transcriptsTable')
           .find('tr')
           .then((rows) => {
-            expect(rows.length).equal(8); // 8 including header row
+            expect(rows.length).equal(9); // 9 including header row
           });
 
         cy.a11y();
@@ -402,7 +402,7 @@ describe('Case file screen', () => {
     it('can access the Hearings tab and displays the hearings (AC1)', () => {
       cy.get('a.moj-sub-navigation__link').contains('Hearings').should('be.visible').click();
 
-      cy.get('#hearingsTable').find('.govuk-table__row').should('be.visible').should('have.length', 7);
+      cy.get('#hearingsTable').find('.govuk-table__row').should('be.visible').should('have.length', 8);
     });
 
     it('can access the Court Log tab and displays the court log (AC2)', () => {
@@ -414,7 +414,7 @@ describe('Case file screen', () => {
     it('can access the All Transcripts tab and displays the transcripts (AC3)', () => {
       cy.get('a.moj-sub-navigation__link').contains('All Transcripts').should('be.visible').click();
 
-      cy.get('#transcriptsTable').find('tr').should('be.visible').should('have.length', 8); // 8 including header row
+      cy.get('#transcriptsTable').find('tr').should('be.visible').should('have.length', 9); // 9 including header row
     });
   });
 
