@@ -47,6 +47,7 @@ const MOCK_TRANSCRIPTION_DETAILS: TranscriptionDetails = {
     },
   ],
   courthouseId: 1,
+  isArchived: false,
 };
 
 const MOCK_TABLE_DETAILS = {

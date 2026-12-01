@@ -47,6 +47,7 @@ describe('RejectedTranscriptComponent', () => {
     isManual: true,
     hearingId: 1,
     courthouseId: 1,
+    isArchived: false,
   };
 
   beforeEach(async () => {

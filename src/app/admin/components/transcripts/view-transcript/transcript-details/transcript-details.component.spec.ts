@@ -66,6 +66,7 @@ describe('TranscriptDetailsComponent', () => {
       transcriptionStartTs: DateTime.fromISO('2023-06-26T13:00:00Z'),
       transcriptionEndTs: DateTime.fromISO('2023-06-26T13:00:00Z'),
       transcriptionObjectId: 1,
+      isArchived: false,
     };
     fixture.detectChanges();
   });

@@ -1,15 +1,16 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { DatePipe } from '@angular/common';
-import { provideHttpClient } from '@angular/common/http';
+import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import { TranscriptionDetails } from '@portal-types/transcriptions/transcription-details.type';
+import { AppConfigService } from '@services/app-config/app-config.service';
 import { FileDownloadService } from '@services/file-download/file-download.service';
 import { TranscriptionService } from '@services/transcription/transcription.service';
 import { DateTime } from 'luxon';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { ApprovedTranscriptComponent } from './approved-transcript.component';
 
 describe('ApprovedTranscriptComponent', () => {
@@ -22,6 +23,10 @@ describe('ApprovedTranscriptComponent', () => {
         transcriptId: 12,
       },
     },
+  };
+
+  const appConfigServiceMock = {
+    getAppConfig: jest.fn(),
   };
 
   const mockTranscriptionDetails: TranscriptionDetails = {
@@ -52,11 +57,16 @@ describe('ApprovedTranscriptComponent', () => {
     hearingId: 1,
     caseReportingRestrictions: [],
     courthouseId: 1,
+    isArchived: false,
   };
 
   const blob = new Blob();
 
   beforeEach(async () => {
+    appConfigServiceMock.getAppConfig.mockReturnValue({
+      armDownForMaintenance: 'false',
+    });
+
     await TestBed.configureTestingModule({
       imports: [ApprovedTranscriptComponent],
       providers: [
@@ -64,6 +74,7 @@ describe('ApprovedTranscriptComponent', () => {
         provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: mockActivatedRoute },
         { provide: DatePipe },
+        { provide: AppConfigService, useValue: appConfigServiceMock },
         {
           provide: TranscriptionService,
           useValue: {
@@ -120,6 +131,71 @@ describe('ApprovedTranscriptComponent', () => {
       component.ngOnInit();
       component.onDownloadClicked();
       expect(component.transcriptionService.downloadTranscriptDocument).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['true', true, true],
+      ['true', false, false],
+      ['false', true, false],
+      ['false', false, false],
+    ] as const)(
+      'when maintenance is %s and transcript is archived is %s, warning should be %s',
+      (armDown, isArchived, expectedWarning) => {
+        appConfigServiceMock.getAppConfig.mockReturnValue({
+          armDownForMaintenance: armDown,
+        });
+
+        component.transcript = { ...mockTranscriptionDetails, isArchived };
+
+        component.onDownloadClicked();
+        fixture.detectChanges();
+
+        expect(component.armMaintenanceError).toBe(expectedWarning);
+
+        const banner = fixture.debugElement.query(By.css('app-govuk-banner'));
+        const button = fixture.debugElement.query(By.css('#download-button'));
+
+        expect(button.nativeElement.disabled).toBe(expectedWarning);
+
+        if (expectedWarning) {
+          expect(component.transcriptionService.downloadTranscriptDocument).not.toHaveBeenCalled();
+          expect(component.fileDownloadService.saveAs).not.toHaveBeenCalled();
+          expect(banner).toBeTruthy();
+          expect(banner.nativeElement.textContent).toContain(component.armMaintenanceMessage);
+        } else {
+          expect(component.transcriptionService.downloadTranscriptDocument).toHaveBeenCalledWith(12);
+          expect(component.fileDownloadService.saveAs).toHaveBeenCalledWith(blob, 'C20220620001_0.docx');
+          expect(banner).toBeFalsy();
+        }
+      }
+    );
+
+    //test both a 503 and some other error code
+    it.each([
+      [503, true],
+      [500, false],
+    ] as const)('when a %s error is returned, maintenance warning should be %s', (status, expectedWarning) => {
+      const errorResponse = new HttpErrorResponse({ status, url: '/api/transcriptions/12/document' });
+
+      jest
+        .spyOn(component.transcriptionService, 'downloadTranscriptDocument')
+        .mockReturnValue(throwError(() => errorResponse));
+
+      component.onDownloadClicked();
+      fixture.detectChanges();
+
+      expect(component.transcriptionService.downloadTranscriptDocument).toHaveBeenCalledWith(12);
+      expect(component.fileDownloadService.saveAs).not.toHaveBeenCalled();
+      expect(component.armMaintenanceError).toBe(expectedWarning);
+
+      const banner = fixture.debugElement.query(By.css('app-govuk-banner'));
+
+      if (expectedWarning) {
+        expect(banner).toBeTruthy();
+        expect(banner.nativeElement.textContent).toContain(component.armMaintenanceMessage);
+      } else {
+        expect(banner).toBeFalsy();
+      }
     });
   });
 });

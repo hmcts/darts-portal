@@ -65,6 +65,7 @@ describe('ApproveTranscriptComponent', () => {
       },
     ],
     courthouseId: 1,
+    isArchived: false,
   };
 
   const fakeTranscriptionService = {

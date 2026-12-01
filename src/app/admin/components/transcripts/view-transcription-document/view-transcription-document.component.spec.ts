@@ -92,6 +92,7 @@ const mockTranscriptionDetails: TranscriptionDetails = {
   transcriptionObjectId: 0,
   isManual: false,
   hearingId: 0,
+  isArchived: false,
 };
 
 const fileHide: FileHide = {

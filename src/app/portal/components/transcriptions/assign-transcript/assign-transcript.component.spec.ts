@@ -71,6 +71,7 @@ describe('AssignTranscriptComponent', () => {
     isManual: false,
     hearingId: 1,
     courthouseId: 1,
+    isArchived: false,
   };
 
   beforeEach(async () => {

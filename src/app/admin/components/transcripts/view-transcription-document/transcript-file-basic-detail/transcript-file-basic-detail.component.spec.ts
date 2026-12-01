@@ -63,6 +63,7 @@ describe('TranscriptFileBasicDetailComponent', () => {
     hearingId: 0,
     received: DateTime.fromISO('2025-04-30T09:02:12.000Z'),
     approved: DateTime.fromISO('2025-04-30T10:12:36.000Z'),
+    isArchived: false,
   };
 
   beforeEach(async () => {

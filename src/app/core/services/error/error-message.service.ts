@@ -12,7 +12,7 @@ const subscribedEndpoints = [
   { endpoint: '/api/cases/search', responses: [204, 400, 422, 500, 504] },
   { endpoint: '/api/audio-requests/playback', responses: [403, 404, 500, 502, 504] },
   { endpoint: '/api/transcriptions', responses: [409, 400, 422] },
-  { endpoint: '/api/audio-requests', responses: [403, 409, 413] },
+  { endpoint: '/api/audio-requests', responses: [403, 409, 413, 503] },
   { endpoint: '/api/audio/preview', responses: [403, 404, 500, 502, 504] },
   { endpoint: '/api/retentions', responses: [403, 422] },
   { endpoint: '/api/admin/users', responses: [409] },
@@ -27,6 +27,7 @@ const subscribedEndpoints = [
   { endpoint: new RegExp(`/api/cases/${regexIdPlaceholder}/transcripts`), responses: [403, 404] },
   { endpoint: new RegExp(`/api/cases/${regexIdPlaceholder}/events`), responses: [404] },
   { endpoint: new RegExp(`/api/cases/${regexIdPlaceholder}/annotations`), responses: [404] },
+  { endpoint: new RegExp(`/api/transcriptions/${regexIdPlaceholder}/document`), responses: [503] },
 ];
 
 //Contains endpoints where errors will be ignored
