@@ -19,9 +19,12 @@ export function externalPortalLogin() {
   clickButton('Continue');
 
   const user = EXTERNAL_EMAIL;
-  const pass = Cypress.env('AUTOMATION_PASSWORD');
 
-  cy.origin(B2C_ORIGIN, { args: { user, pass } }, ({ user, pass }) => {
+  cy.origin(B2C_ORIGIN, { args: { user } }, ({ user }) => {
+    let pass;
+    cy.env(['AUTOMATION_PASSWORD']).then(({ AUTOMATION_PASSWORD }) => {
+      pass = AUTOMATION_PASSWORD;
+    });
     const emailSel = 'input[name="signInName"], input[name="logonIdentifier"], #email, input[type="email"]';
     const passSel = 'input[name="password"], #password, input[type="password"]';
 
