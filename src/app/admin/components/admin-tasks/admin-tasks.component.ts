@@ -30,7 +30,7 @@ export class AdminTasksComponent {
       description: 'Carry out Task D.',
       link: '/admin/admin-tasks/taskD',
     },
-        {
+    {
       heading: 'Task E',
       description: 'Carry out Task E.',
       link: '/admin/admin-tasks/taskE',
