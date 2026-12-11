@@ -2955,10 +2955,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@dynatrace/dtrum-api-types@npm:1.353.1":
-  version: 1.353.1
-  resolution: "@dynatrace/dtrum-api-types@npm:1.353.1"
-  checksum: 10/e1c57ffe82a69324484a9baba546898bb2b695d41e2efbde05dcae39ceb1b3b9858446d2be58d0b25187ede5161cb40fee4329364d8a25b364111151faf8e55d
+"@dynatrace/dtrum-api-types@npm:1.353.3":
+  version: 1.353.3
+  resolution: "@dynatrace/dtrum-api-types@npm:1.353.3"
+  checksum: 10/0cd91070c7554abcce5685874fad02a5ca25aaa0377501dea68b02d5b5c5982bd51ae087bdec76e72a683a93703f7b7b1dc49b475b8c82d68cfcac8ac08a6832
   languageName: node
   linkType: hard
 
@@ -10242,7 +10242,7 @@ __metadata:
     "@angular/forms": "npm:22.3.3"
     "@angular/platform-browser": "npm:22.3.3"
     "@angular/router": "npm:22.3.3"
-    "@dynatrace/dtrum-api-types": "npm:1.353.1"
+    "@dynatrace/dtrum-api-types": "npm:1.353.3"
     "@eslint/js": "npm:^10.0.0"
     "@hmcts/nodejs-healthcheck": "npm:^1.8.5"
     "@hmcts/properties-volume": "npm:^1.1.0"
