@@ -50,7 +50,7 @@
     "@angular/forms": "22.3.3",
     "@angular/platform-browser": "22.3.3",
     "@angular/router": "22.3.3",
-    "@dynatrace/dtrum-api-types": "1.353.1",
+    "@dynatrace/dtrum-api-types": "1.353.3",
     "@hmcts/nodejs-healthcheck": "^1.8.5",
     "@hmcts/properties-volume": "^1.1.0",
     "@launchdarkly/js-client-sdk": "^4.13.0",
