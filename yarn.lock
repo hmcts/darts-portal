@@ -4545,39 +4545,39 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@launchdarkly/eventsource@npm:0.2.6":
-  version: 0.2.6
-  resolution: "@launchdarkly/eventsource@npm:0.2.6"
-  checksum: 10/8dced7234c11ba192051ef331bdd47e7b8d2b24c9d87d56c4021fc438d86ab0e07ec95c5d582b3b22abf2577d222ac67282200ca972c83508ef0c32798af6796
+"@launchdarkly/eventsource@npm:0.2.7":
+  version: 0.2.7
+  resolution: "@launchdarkly/eventsource@npm:0.2.7"
+  checksum: 10/7bf001f42ec1992b67c6d9a3bdbba23e92bee48a88c63cd3b567a3f8a7c00d4dbf5a52b6711e34d11eba8fd9188045d93e11863ed1c0da1fbfd8bbf4496d4f23
   languageName: node
   linkType: hard
 
-"@launchdarkly/js-client-sdk-common@npm:1.35.5":
-  version: 1.35.5
-  resolution: "@launchdarkly/js-client-sdk-common@npm:1.35.5"
+"@launchdarkly/js-client-sdk-common@npm:1.35.6":
+  version: 1.35.6
+  resolution: "@launchdarkly/js-client-sdk-common@npm:1.35.6"
   dependencies:
-    "@launchdarkly/js-sdk-common": "npm:2.32.4"
-  checksum: 10/4e3416f674e2dfb68c806de4a59f8e83d65d3b795596210a29ae89e838c137132f97e43f9ae9b0bc89621e56a3001198833c98f57ff9f4eb28ded8a7e791712e
+    "@launchdarkly/js-sdk-common": "npm:2.33.0"
+  checksum: 10/783547b0341e52c13c49dd7deb0b91fe26e9869ee05560d2a3fea6d181af8d0699e423d981cf9c9073384ce432c8f78edf46c4cc3b35b794ae3a2aa8e4af09b6
   languageName: node
   linkType: hard
 
 "@launchdarkly/js-client-sdk@npm:^4.13.0":
-  version: 4.14.5
-  resolution: "@launchdarkly/js-client-sdk@npm:4.14.5"
+  version: 4.14.6
+  resolution: "@launchdarkly/js-client-sdk@npm:4.14.6"
   dependencies:
-    "@launchdarkly/eventsource": "npm:0.2.6"
-    "@launchdarkly/js-client-sdk-common": "npm:1.35.5"
+    "@launchdarkly/eventsource": "npm:0.2.7"
+    "@launchdarkly/js-client-sdk-common": "npm:1.35.6"
   dependenciesMeta:
     "@launchdarkly/eventsource":
       optional: true
-  checksum: 10/e9cda00cc8edee77548bd33a69223337ba7fe105c46e1c02882f25001894ea4b666e802d6cdee514f08c97ad555fdbabd6c94b7152ab896580f5adb85dfdc931
+  checksum: 10/51e2b8e90feb82f2c9cdd868eb2ac61783c7e407880622b6193fc69ce843e8ad448969e2e36e84fefb403478142fc8835b510057770d83159291e96189c9dc91
   languageName: node
   linkType: hard
 
-"@launchdarkly/js-sdk-common@npm:2.32.4":
-  version: 2.32.4
-  resolution: "@launchdarkly/js-sdk-common@npm:2.32.4"
-  checksum: 10/b36e36dc780abd5993205dddfd3015fc31e741797a0153e02f5855438265aa77e4fc5feace0586077f4cf37cf168ba6809a9fda8acec51528ae24ecef7c57fea
+"@launchdarkly/js-sdk-common@npm:2.33.0":
+  version: 2.33.0
+  resolution: "@launchdarkly/js-sdk-common@npm:2.33.0"
+  checksum: 10/2b698ad05970e219acb03b19dc14f732a9a42c314b538f24272d1fa2600d0e65ff448802cfb51bd83e60b613d077dfe5fe991217dcc035ad040dd2c30673ddfc
   languageName: node
   linkType: hard
 
