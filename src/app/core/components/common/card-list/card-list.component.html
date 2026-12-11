@@ -1,0 +1,7 @@
+<ul class="card-group">
+  @for (card of cards(); track card.link) {
+    <li class="card-group__item">
+      <app-card [heading]="card.heading" [description]="card.description" [link]="card.link" />
+    </li>
+  }
+</ul>

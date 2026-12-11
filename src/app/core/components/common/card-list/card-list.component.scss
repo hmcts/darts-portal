@@ -1,0 +1,28 @@
+:host {
+  display: block;
+}
+
+.card-group {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 30px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.card-group__item {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .card-group {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .card-group {
+    grid-template-columns: 1fr;
+  }
+}
