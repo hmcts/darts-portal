@@ -10293,7 +10293,7 @@ __metadata:
     lodash: "npm:^4.18.1"
     luxon: "npm:^3.4.4"
     moment: "npm:2.31.0"
-    ngx-cookie-service: "npm:22.2.0"
+    ngx-cookie-service: "npm:22.2.2"
     nodemon: "npm:^3.1.3"
     nunjucks: "npm:^3.2.4"
     prettier: "npm:^3.3.3"
@@ -14708,15 +14708,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ngx-cookie-service@npm:22.2.0":
-  version: 22.2.0
-  resolution: "ngx-cookie-service@npm:22.2.0"
-  dependencies:
-    tslib: "npm:^2.8.1"
+"ngx-cookie-service@npm:22.2.2":
+  version: 22.2.2
+  resolution: "ngx-cookie-service@npm:22.2.2"
   peerDependencies:
     "@angular/common": ^22.0.0
     "@angular/core": ^22.0.0
-  checksum: 10/5d510993cd9c68192835165e696b0a59a80bb03f5a0308cca6599391f3a3e0a68e0b97da797ac2c97bfe00fbf8fee5c5d15d7406493afdedb02ab53f39984e7d
+  checksum: 10/ff3a85930c4443edc0440137ec928b84d5a40ec166bdbcc224500a7c04d2daeef9944cd2b5992ab8f3c16ec3771512d03137cb242da0ecbed0c778b7a33e27a9
   languageName: node
   linkType: hard
 
