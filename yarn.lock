@@ -4552,25 +4552,25 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@launchdarkly/js-client-sdk-common@npm:1.35.6":
-  version: 1.35.6
-  resolution: "@launchdarkly/js-client-sdk-common@npm:1.35.6"
+"@launchdarkly/js-client-sdk-common@npm:1.35.7":
+  version: 1.35.7
+  resolution: "@launchdarkly/js-client-sdk-common@npm:1.35.7"
   dependencies:
     "@launchdarkly/js-sdk-common": "npm:2.33.0"
-  checksum: 10/783547b0341e52c13c49dd7deb0b91fe26e9869ee05560d2a3fea6d181af8d0699e423d981cf9c9073384ce432c8f78edf46c4cc3b35b794ae3a2aa8e4af09b6
+  checksum: 10/99522a031218620c03ab4ad45ee63ff2e7fbcd7caef6bd554db643619705a382420496ed1816147df25923104e14d14bc1faef5239d5ce63dc10b85a09b7bd54
   languageName: node
   linkType: hard
 
 "@launchdarkly/js-client-sdk@npm:^4.13.0":
-  version: 4.14.6
-  resolution: "@launchdarkly/js-client-sdk@npm:4.14.6"
+  version: 4.14.7
+  resolution: "@launchdarkly/js-client-sdk@npm:4.14.7"
   dependencies:
     "@launchdarkly/eventsource": "npm:0.2.7"
-    "@launchdarkly/js-client-sdk-common": "npm:1.35.6"
+    "@launchdarkly/js-client-sdk-common": "npm:1.35.7"
   dependenciesMeta:
     "@launchdarkly/eventsource":
       optional: true
-  checksum: 10/51e2b8e90feb82f2c9cdd868eb2ac61783c7e407880622b6193fc69ce843e8ad448969e2e36e84fefb403478142fc8835b510057770d83159291e96189c9dc91
+  checksum: 10/9cf150960302c21d1d9b1bda74a71a2bd597591846be7577fd4b9007f7ee234521b1730ffd38032aec3f228fe98eb969e545e08374521bfe71b345dc0fad9eff
   languageName: node
   linkType: hard
 
