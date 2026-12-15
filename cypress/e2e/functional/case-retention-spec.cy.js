@@ -6,6 +6,41 @@ const validDateObject = DateTime.fromISO('2031-01-01');
 const validReason = 'REASONS';
 
 describe('Case retention screen as standard user', () => {
+  // Remove this helper when updated-judge-label is removed.
+  function setUpdatedJudgeLabelFlag(enabled) {
+    cy.intercept('GET', '/app/config', (req) => {
+      req.continue((res) => {
+        res.body.launchDarklyLocalOverride = true;
+        res.body.launchDarklyLocalFlags = {
+          ...res.body.launchDarklyLocalFlags,
+          'updated-judge-label': enabled,
+        };
+      });
+    }).as('getJudgeLabelConfig');
+  }
+
+  function stubCaseJudgeNames() {
+    cy.intercept('GET', '/api/cases/1', (req) => {
+      req.continue((res) => {
+        res.body.judges = ['Zoe Taylor', 'Alex Brown', 'Morgan Reed'];
+      });
+    }).as('getRetentionCase');
+  }
+
+  function assertRetentionJudgeNames(expectedLabel, expectedNames) {
+    cy.contains('#case-details dt', expectedLabel)
+      .closest('.govuk-summary-list__row')
+      .find('dd span')
+      .should('have.length', expectedNames.length)
+      .each(($name, index) => {
+        cy.wrap($name)
+          .should(($element) => {
+            expect($element.text().trim()).to.equal(expectedNames[index]);
+          })
+          .and('have.css', 'display', 'block');
+      });
+  }
+
   beforeEach(() => {
     cy.login('requester-approver');
     cy.injectAxe();
@@ -238,6 +273,55 @@ describe('Case retention screen as standard user', () => {
       cy.get('#success-message').should('contain', 'Case retention date changed.');
 
       cy.a11y();
+    });
+  });
+
+  describe('Case retention case details headings', () => {
+    beforeEach(() => {
+      setUpdatedJudgeLabelFlag(true);
+      stubCaseJudgeNames();
+
+      cy.visit('/case/1/retention');
+      cy.wait(['@getJudgeLabelConfig', '@getRetentionCase']);
+    });
+
+    it('should display the case details headings on the retention page', () => {
+      const headings = ['Case ID', 'Case closed date', 'Courthouse', 'Judge(s)/Magistrates', 'Defendant(s)'];
+
+      headings.forEach((heading) => {
+        cy.get('#case-details dt')
+          .filter((_, label) => label.textContent.trim() === heading)
+          .should('have.length', 1);
+      });
+    });
+
+    it('should display "Judge(s)/Magistrates" label and alphabetical judge/magistrate names with newlines', () => {
+      assertRetentionJudgeNames('Judge(s)/Magistrates', ['Alex Brown', 'Morgan Reed', 'Zoe Taylor']);
+    });
+  });
+
+  // Remove this group when updated-judge-label is removed.
+  describe('Case retention case details headings - updated-judge-label disabled', () => {
+    beforeEach(() => {
+      setUpdatedJudgeLabelFlag(false);
+      stubCaseJudgeNames();
+
+      cy.visit('/case/1/retention');
+      cy.wait(['@getJudgeLabelConfig', '@getRetentionCase']);
+    });
+
+    it('should display the case details headings on the retention page', () => {
+      const headings = ['Case ID', 'Case closed date', 'Courthouse', 'Judge(s)', 'Defendant(s)'];
+
+      headings.forEach((heading) => {
+        cy.get('#case-details dt')
+          .filter((_, label) => label.textContent.trim() === heading)
+          .should('have.length', 1);
+      });
+    });
+
+    it('should display "Judge(s)" label and preserve supplied judge names with newlines', () => {
+      assertRetentionJudgeNames('Judge(s)', ['Zoe Taylor', 'Alex Brown', 'Morgan Reed']);
     });
   });
 });
