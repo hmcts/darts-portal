@@ -21,7 +21,9 @@ import { TableRowTemplateDirective } from '@directives/table-row-template.direct
 import { LuxonDatePipe } from '@pipes/luxon-date.pipe';
 import { Case, CaseRetentionHistory, CaseRetentionPageState } from '@portal-types/index';
 import { CaseService } from '@services/case/case.service';
+import { FeatureFlagService } from '@services/app-config/feature-flag.service';
 import { HeaderService } from '@services/header/header.service';
+import { getJudgesAndMagistratesLabel, getJudgesAndMagistratesNames } from '@utils/judges-and-magistrates.utils';
 import { combineLatest, map } from 'rxjs';
 import { CaseRetentionChangeComponent } from './case-retention-change/case-retention-change.component';
 import { CaseRententionConfirmComponent } from './case-retention-confirm/case-retention-confirm.component';
@@ -56,6 +58,7 @@ import { CaseRententionConfirmComponent } from './case-retention-confirm/case-re
   ],
 })
 export class CaseRetentionDateComponent implements OnInit {
+  private readonly featureFlagService = inject(FeatureFlagService);
   private _state: CaseRetentionPageState = 'Default';
   newRetentionDate = new Date();
   newRetentionReason = '';
@@ -72,12 +75,13 @@ export class CaseRetentionDateComponent implements OnInit {
   retentionHistory$ = this.caseService.getCaseRetentionHistory(this.caseId);
   caseDetails$ = this.caseService.getCase(this.caseId).pipe(
     map((data: Case) => {
+      const judges = getJudgesAndMagistratesNames(this.featureFlagService, data.judges) ?? [];
       const caseDetails = {
         details: {
           'Case ID': data.number,
           'Case closed date': data.closedDateTime?.toFormat('dd MMM yyyy') || '-',
           Courthouse: data.courthouse,
-          'Judge(s)': data.judges?.map((judge) => ' ' + judge),
+          [getJudgesAndMagistratesLabel(this.featureFlagService, 'Judge(s)')]: judges.map((judge) => ' ' + judge),
           'Defendant(s)': data.defendants?.map((defendant) => ' ' + defendant),
         },
         currentRetention: {
