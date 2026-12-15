@@ -75,13 +75,15 @@ export class CaseRetentionDateComponent implements OnInit {
   retentionHistory$ = this.caseService.getCaseRetentionHistory(this.caseId);
   caseDetails$ = this.caseService.getCase(this.caseId).pipe(
     map((data: Case) => {
-      const judges = getJudgesAndMagistratesNames(this.featureFlagService, data.judges) ?? [];
+      const judges = data.judges?.length
+        ? getJudgesAndMagistratesNames(this.featureFlagService, data.judges)
+        : data.judges;
       const caseDetails = {
         details: {
           'Case ID': data.number,
           'Case closed date': data.closedDateTime?.toFormat('dd MMM yyyy') || '-',
           Courthouse: data.courthouse,
-          [getJudgesAndMagistratesLabel(this.featureFlagService, 'Judge(s)')]: judges.map((judge) => ' ' + judge),
+          [getJudgesAndMagistratesLabel(this.featureFlagService, 'Judge(s)')]: judges?.map((judge) => ' ' + judge),
           'Defendant(s)': data.defendants?.map((defendant) => ' ' + defendant),
         },
         currentRetention: {
