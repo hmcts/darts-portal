@@ -6,7 +6,7 @@ const validDateObject = DateTime.fromISO('2031-01-01');
 const validReason = 'REASONS';
 
 describe('Case retention screen as standard user', () => {
-  // Remove this helper when updated-judge-label is removed.
+  // Remove this helper when updated-judge-label is removed
   function setUpdatedJudgeLabelFlag(enabled) {
     cy.intercept('GET', '/app/config', (req) => {
       req.continue((res) => {
