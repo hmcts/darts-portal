@@ -14,7 +14,6 @@ import { HeaderService } from '@services/header/header.service';
 import { DateTime } from 'luxon';
 import { of } from 'rxjs';
 import { CaseRetentionDateComponent } from './case-retention-date.component';
-import { FAILSAFE_SCHEMA } from 'js-yaml';
 
 describe('CaseRetentionDateComponent', () => {
   let component: CaseRetentionDateComponent;
