@@ -75,9 +75,10 @@ export class CaseRetentionDateComponent implements OnInit {
   retentionHistory$ = this.caseService.getCaseRetentionHistory(this.caseId);
   caseDetails$ = this.caseService.getCase(this.caseId).pipe(
     map((data: Case) => {
-      const judges = data.judges?.length
-        ? getJudgesAndMagistratesNames(this.featureFlagService, data.judges)
-        : data.judges;
+      const judges = getJudgesAndMagistratesNames(this.featureFlagService, data.judges);
+      // when the updated-judge-label feature flag is enabled, and data.judges is EITHER undefined or an empty array, we pass an empty array into the case details component to render a dash in the judges row.
+      // This is different from the flag off behaviour which renders a dash for an empty array and omits the row for undefined data.judges.
+      // This comment can be removed when the updated-judge-label flag is removed.
       const caseDetails = {
         details: {
           'Case ID': data.number,

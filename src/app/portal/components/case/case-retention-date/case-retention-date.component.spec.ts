@@ -14,6 +14,7 @@ import { HeaderService } from '@services/header/header.service';
 import { DateTime } from 'luxon';
 import { of } from 'rxjs';
 import { CaseRetentionDateComponent } from './case-retention-date.component';
+import { FAILSAFE_SCHEMA } from 'js-yaml';
 
 describe('CaseRetentionDateComponent', () => {
   let component: CaseRetentionDateComponent;
@@ -369,11 +370,15 @@ describe('CaseRetentionDateComponent', () => {
       }
     );
 
-    it.each([{ flagState: false }, { flagState: true }])(
-      'should display "-" when names are an empty list and the updated-judge-label flag is $flagState',
-      ({ flagState }) => {
+    it.each([
+      { flagState: false, judgesData: [] },
+      { flagState: true, judgesData: [] },
+      { flagState: true, judgesData: undefined },
+    ])(
+      'should display "-" when names are $judgesData and the updated-judge-label flag is $flagState',
+      ({ flagState, judgesData }) => {
         featureFlags.isEnabled.mockReturnValue(flagState);
-        mockCaseService.getCase.mockReturnValue(of({ ...mockCaseData, judges: [] }));
+        mockCaseService.getCase.mockReturnValue(of({ ...mockCaseData, judges: judgesData }));
         fixture = TestBed.createComponent(CaseRetentionDateComponent);
         component = fixture.componentInstance;
         fixture.detectChanges();
@@ -382,18 +387,15 @@ describe('CaseRetentionDateComponent', () => {
       }
     );
 
-    it.each([{ flagState: false }, { flagState: true }])(
-      'should omit the row when names are undefined and the updated-judge-label flag is $flagState',
-      ({ flagState }) => {
-        featureFlags.isEnabled.mockReturnValue(flagState);
-        mockCaseService.getCase.mockReturnValue(of({ ...mockCaseData, judges: undefined }));
-        fixture = TestBed.createComponent(CaseRetentionDateComponent);
-        component = fixture.componentInstance;
-        fixture.detectChanges();
+    it('should omit the row when judge names are undefined and the updated-judge-label flag is false', () => {
+      featureFlags.isEnabled.mockReturnValue(false);
+      mockCaseService.getCase.mockReturnValue(of({ ...mockCaseData, judges: undefined }));
+      fixture = TestBed.createComponent(CaseRetentionDateComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
 
-        expect(getDisplayedJudgeRows()).toHaveLength(0);
-      }
-    );
+      expect(getDisplayedJudgeRows()).toHaveLength(0);
+    });
 
     it.each([false, true])('should display a single name when the updated-judge-label flag is %s', (flagState) => {
       featureFlags.isEnabled.mockReturnValue(flagState);
