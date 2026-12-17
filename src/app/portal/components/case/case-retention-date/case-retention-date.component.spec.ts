@@ -4,10 +4,12 @@ import { DatePipe } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute } from '@angular/router';
+import { LABELS } from '@constants/labels.constant';
 import { CaseRetentionHistoryData } from '@portal-types/case/case-retention-history.interface';
 import { CaseRetentionHistory } from '@portal-types/case/case-retention-history.type';
 import { Case } from '@portal-types/case/case.type';
 import { CaseService } from '@services/case/case.service';
+import { FeatureFlagService } from '@services/app-config/feature-flag.service';
 import { HeaderService } from '@services/header/header.service';
 import { DateTime } from 'luxon';
 import { of } from 'rxjs';
@@ -16,6 +18,8 @@ import { CaseRetentionDateComponent } from './case-retention-date.component';
 describe('CaseRetentionDateComponent', () => {
   let component: CaseRetentionDateComponent;
   let fixture: ComponentFixture<CaseRetentionDateComponent>;
+  const featureFlags = { isEnabled: jest.fn() };
+  let names: string[];
 
   const mockActivatedRoute = {
     snapshot: {
@@ -101,10 +105,43 @@ describe('CaseRetentionDateComponent', () => {
   const mockCaseService = {
     getCase: jest.fn().mockReturnValue(of(mockCaseData)),
     getCaseRetentionHistory: jest.fn().mockReturnValue(of(mockRetentionHistory)),
-  } as unknown as CaseService;
+  };
   const mockDatePipe = new DatePipe('en-GB');
 
+  function getDisplayedJudgeRows(): HTMLElement[] {
+    const caseDetailsElement = fixture.nativeElement as HTMLElement;
+    const rows = Array.from(
+      caseDetailsElement.querySelectorAll('#case-details .govuk-summary-list__row')
+    ) as HTMLElement[];
+    const judgeRows = rows.filter((row) => {
+      const label = row.querySelector('dt')?.textContent?.trim();
+      return label === 'Judge(s)' || label === LABELS.judgesAndMagistrates;
+    });
+
+    return judgeRows;
+  }
+
+  function getDisplayedJudgeNamesValue(): HTMLElement {
+    const judgeRows = getDisplayedJudgeRows();
+    if (judgeRows.length !== 1) {
+      throw new Error(`Expected one judge row, found ${judgeRows.length}`);
+    }
+
+    return judgeRows[0].querySelector('dd')!;
+  }
+
+  function getDisplayedJudgeNames(): string[] {
+    return Array.from(getDisplayedJudgeNamesValue().querySelectorAll('span')).map(
+      (name) => name.textContent?.trim() ?? ''
+    );
+  }
+
   beforeEach(async () => {
+    names = ['Zoe Taylor', 'Alex Brown', 'Morgan Reed'];
+    featureFlags.isEnabled.mockReturnValue(false);
+    mockCaseService.getCase.mockReturnValue(of(mockCaseData));
+    mockActivatedRoute.snapshot.params.caseId = 1;
+
     await TestBed.configureTestingModule({
       imports: [CaseRetentionDateComponent],
       providers: [
@@ -113,6 +150,7 @@ describe('CaseRetentionDateComponent', () => {
         { provide: ActivatedRoute, useValue: mockActivatedRoute },
         { provide: DatePipe },
         { provide: CaseService, useValue: mockCaseService },
+        { provide: FeatureFlagService, useValue: featureFlags },
         { provide: HeaderService, useValue: fakeHeaderService },
       ],
     }).compileComponents();
@@ -306,6 +344,101 @@ describe('CaseRetentionDateComponent', () => {
       expect(emptyStateFixture.nativeElement.textContent).not.toContain(
         'Date applied is closure date + grace period, or manual retention date'
       );
+    });
+  });
+
+  describe('judge/magistrate labels and values', () => {
+    it.each([
+      { flagState: false, expectedLabel: 'Judge(s)' },
+      { flagState: true, expectedLabel: LABELS.judgesAndMagistrates },
+    ])(
+      'should display "$expectedLabel" when the updated-judge-label flag is $flagState',
+      ({ flagState, expectedLabel }) => {
+        featureFlags.isEnabled.mockReturnValue(flagState);
+        mockCaseService.getCase.mockReturnValue(of(mockCaseData));
+        fixture = TestBed.createComponent(CaseRetentionDateComponent);
+        component = fixture.componentInstance;
+        fixture.detectChanges();
+
+        const caseDetailsElement = fixture.nativeElement as HTMLElement;
+        const judgeLabel = (Array.from(caseDetailsElement.querySelectorAll('dt')) as HTMLElement[]).find(
+          (label: HTMLElement) => label.textContent?.trim() === expectedLabel
+        );
+
+        expect(judgeLabel).toBeTruthy();
+      }
+    );
+
+    it.each([
+      { flagState: false, judgesData: [] },
+      { flagState: true, judgesData: [] },
+      { flagState: true, judgesData: undefined },
+    ])(
+      'should display "-" when names are $judgesData and the updated-judge-label flag is $flagState',
+      ({ flagState, judgesData }) => {
+        featureFlags.isEnabled.mockReturnValue(flagState);
+        mockCaseService.getCase.mockReturnValue(of({ ...mockCaseData, judges: judgesData }));
+        fixture = TestBed.createComponent(CaseRetentionDateComponent);
+        component = fixture.componentInstance;
+        fixture.detectChanges();
+
+        expect(getDisplayedJudgeNamesValue().textContent?.trim()).toBe('-');
+      }
+    );
+
+    it('should omit the row when judge names are undefined and the updated-judge-label flag is false', () => {
+      featureFlags.isEnabled.mockReturnValue(false);
+      mockCaseService.getCase.mockReturnValue(of({ ...mockCaseData, judges: undefined }));
+      fixture = TestBed.createComponent(CaseRetentionDateComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+
+      expect(getDisplayedJudgeRows()).toHaveLength(0);
+    });
+
+    it.each([false, true])('should display a single name when the updated-judge-label flag is %s', (flagState) => {
+      featureFlags.isEnabled.mockReturnValue(flagState);
+      mockCaseService.getCase.mockReturnValue(of({ ...mockCaseData, judges: ['Zoe Taylor'] }));
+      fixture = TestBed.createComponent(CaseRetentionDateComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+
+      expect(getDisplayedJudgeNames()).toEqual(['Zoe Taylor']);
+    });
+
+    it.each([
+      {
+        flagState: false,
+        nameOrder: 'supplied',
+        expectedNames: ['Zoe Taylor', 'Alex Brown', 'Morgan Reed'],
+      },
+      {
+        flagState: true,
+        nameOrder: 'alphabetical',
+        expectedNames: ['Alex Brown', 'Morgan Reed', 'Zoe Taylor'],
+      },
+    ])(
+      'should display all three names in $nameOrder order and the updated-judge-label flag is $flagState',
+      ({ flagState, expectedNames }) => {
+        featureFlags.isEnabled.mockReturnValue(flagState);
+        mockCaseService.getCase.mockReturnValue(of({ ...mockCaseData, judges: names }));
+        fixture = TestBed.createComponent(CaseRetentionDateComponent);
+        component = fixture.componentInstance;
+        fixture.detectChanges();
+
+        expect(getDisplayedJudgeNames()).toEqual(expectedNames);
+      }
+    );
+
+    it('should preserve the supplied names when the updated-judge-label flag is enabled', () => {
+      const originalNames = [...names];
+      featureFlags.isEnabled.mockReturnValue(true);
+      mockCaseService.getCase.mockReturnValue(of({ ...mockCaseData, judges: names }));
+      fixture = TestBed.createComponent(CaseRetentionDateComponent);
+      component = fixture.componentInstance;
+      fixture.detectChanges();
+
+      expect(originalNames).toEqual(names);
     });
   });
 });

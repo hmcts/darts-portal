@@ -21,7 +21,9 @@ import { TableRowTemplateDirective } from '@directives/table-row-template.direct
 import { LuxonDatePipe } from '@pipes/luxon-date.pipe';
 import { Case, CaseRetentionHistory, CaseRetentionPageState } from '@portal-types/index';
 import { CaseService } from '@services/case/case.service';
+import { FeatureFlagService } from '@services/app-config/feature-flag.service';
 import { HeaderService } from '@services/header/header.service';
+import { getJudgesAndMagistratesLabel, getJudgesAndMagistratesNames } from '@utils/judges-and-magistrates.utils';
 import { combineLatest, map } from 'rxjs';
 import { CaseRetentionChangeComponent } from './case-retention-change/case-retention-change.component';
 import { CaseRententionConfirmComponent } from './case-retention-confirm/case-retention-confirm.component';
@@ -56,6 +58,7 @@ import { CaseRententionConfirmComponent } from './case-retention-confirm/case-re
   ],
 })
 export class CaseRetentionDateComponent implements OnInit {
+  private readonly featureFlagService = inject(FeatureFlagService);
   private _state: CaseRetentionPageState = 'Default';
   newRetentionDate = new Date();
   newRetentionReason = '';
@@ -72,12 +75,16 @@ export class CaseRetentionDateComponent implements OnInit {
   retentionHistory$ = this.caseService.getCaseRetentionHistory(this.caseId);
   caseDetails$ = this.caseService.getCase(this.caseId).pipe(
     map((data: Case) => {
+      const judges = getJudgesAndMagistratesNames(this.featureFlagService, data.judges);
+      // when the updated-judge-label feature flag is enabled, and data.judges is EITHER undefined or an empty array, we pass an empty array into the case details component to render a dash in the judges row.
+      // This is different from the flag off behaviour which renders a dash for an empty array and omits the row for undefined data.judges.
+      // This comment can be removed when the updated-judge-label flag is removed.
       const caseDetails = {
         details: {
           'Case ID': data.number,
           'Case closed date': data.closedDateTime?.toFormat('dd MMM yyyy') || '-',
           Courthouse: data.courthouse,
-          'Judge(s)': data.judges?.map((judge) => ' ' + judge),
+          [getJudgesAndMagistratesLabel(this.featureFlagService, 'Judge(s)')]: judges?.map((judge) => ' ' + judge),
           'Defendant(s)': data.defendants?.map((defendant) => ' ' + defendant),
         },
         currentRetention: {
