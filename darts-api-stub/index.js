@@ -66,6 +66,7 @@ app.use('/admin/medias', require('./admin/medias/medias'));
 app.use('/admin/media-requests', require('./admin/media-requests/media-requests'));
 app.use('/admin/hidden-reasons', require('./admin//transcriptions/hidden-reasons'));
 app.use('/admin/cases', require('./admin/cases/cases'));
+app.use('/admin/case-link-imports', require('./admin/case-link-imports/case-link-imports'));
 app.use('/admin/events', require('./admin/events/events'));
 app.use('/admin/hearings', require('./admin/hearings/hearings'));
 app.use('/admin/node-register-management', require('./admin/node-registrations/node-registrations'));

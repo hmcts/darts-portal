@@ -1,0 +1,80 @@
+@if (isSuccessful()) {
+  <app-govuk-banner type="success" ariaLabel="Import successful" focusOnChange>
+    Case link import completed successfully.
+  </app-govuk-banner>
+} @else if (result().status === 'COMPLETED_WITH_ERRORS') {
+  <app-govuk-banner type="warning" ariaLabel="Import completed with errors" focusOnChange>
+    Case link import completed with errors.
+  </app-govuk-banner>
+} @else {
+  <app-govuk-banner type="warning" ariaLabel="Import status" focusOnChange>
+    Import status: {{ statusLabel() }}
+  </app-govuk-banner>
+}
+
+<app-govuk-heading tag="h2" size="m">Import summary</app-govuk-heading>
+
+<div govukSummaryContainer>
+  <dl govukSummaryList>
+    <div govukSummaryListRow>
+      <dt govukSummaryKey>Import ID</dt>
+      <dd govukSummaryValue>{{ result().importId }}</dd>
+    </div>
+
+    <div govukSummaryListRow>
+      <dt govukSummaryKey>Filename</dt>
+      <dd govukSummaryValue>{{ filename() }}</dd>
+    </div>
+
+    <div govukSummaryListRow>
+      <dt govukSummaryKey>Status</dt>
+      <dd govukSummaryValue>{{ statusLabel() }}</dd>
+    </div>
+
+    <div govukSummaryListRow>
+      <dt govukSummaryKey>Total rows</dt>
+      <dd govukSummaryValue>{{ result().totalRows }}</dd>
+    </div>
+
+    <div govukSummaryListRow>
+      <dt govukSummaryKey>Successful rows</dt>
+      <dd govukSummaryValue>{{ result().successfulRows }}</dd>
+    </div>
+
+    <div govukSummaryListRow>
+      <dt govukSummaryKey>Failed rows</dt>
+      <dd govukSummaryValue>{{ result().failedRows }}</dd>
+    </div>
+  </dl>
+</div>
+
+@if (result().failedRows > 0) {
+  <app-govuk-heading tag="h2" size="m">Failed rows</app-govuk-heading>
+
+  @if (pageError(); as message) {
+    <app-govuk-banner type="warning" ariaLabel="Unable to load failed rows">
+      {{ message }}
+    </app-govuk-banner>
+  }
+
+  <div role="status" aria-live="polite">
+    @if (isLoadingPage()) {
+      <app-loading text="Loading failed rows..." size="small" />
+    }
+  </div>
+
+  <div [hidden]="isLoadingPage()">
+    <app-data-table
+      id="failed-rows-table"
+      [rows]="pageError() ? placeholderRow : result().failures"
+      [columns]="columns"
+      [backendPagination]="true"
+      [pagination]="true"
+      [pageLimit]="result().pageSize"
+      [totalItems]="result().totalItems"
+      [hiddenCaption]="true"
+      caption="Failed rows"
+      (pageChange)="onPageChange($event)"
+    />
+  </div>
+}

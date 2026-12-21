@@ -457,6 +457,21 @@ export const ADMIN_ROUTES: Routes = [
         (c) => c.CreateEditRetentionPolicyComponent
       ),
   },
+  {
+    path: 'admin/admin-tasks',
+    title: 'DARTS Admin Tasks',
+    data: { allowedRoles: ['SUPER_ADMIN'] },
+    loadComponent: () => import('./components/admin-tasks/admin-tasks.component').then((c) => c.AdminTasksComponent),
+  },
+  {
+    path: 'admin/admin-tasks/import-linked-cases',
+    title: 'DARTS Import Linked Case CSV file',
+    data: { allowedRoles: ['SUPER_ADMIN'] },
+    loadComponent: () =>
+      import('./components/admin-tasks/import-linked-cases/import-linked-cases.component').then(
+        (c) => c.ImportLinkedCasesComponent
+      ),
+  },
 ].map((route) => {
   const updatedRoute = {
     ...route,

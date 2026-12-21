@@ -1,0 +1,64 @@
+@if (isImporting()) {
+  <app-loading text="Importing linked cases..." />
+
+  <p class="govuk-body govuk-!-text-align-centre" role="status">Please wait and do not close or refresh this page.</p>
+} @else {
+  <a routerLink="/admin/admin-tasks" class="govuk-back-link">Back</a>
+
+  <app-validation-error-summary [errors]="errors" />
+
+  <app-govuk-heading>Import Linked Case CSV file</app-govuk-heading>
+
+  @if (apiError(); as message) {
+    <div class="govuk-error-summary" role="alert">
+      <h2 class="govuk-error-summary__title">There is a problem</h2>
+      <div class="govuk-error-summary__body">
+        <p class="govuk-body">{{ message }}</p>
+      </div>
+    </div>
+  }
+
+  @if (importResult(); as result) {
+    <app-import-results
+      [result]="result"
+      [filename]="filename()"
+      [isLoadingPage]="isLoadingPage()"
+      [pageError]="pageError()"
+      (pageChange)="onPageChange($event)"
+    />
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="onSubmit()">
+      <app-file-upload
+        id="case-link-import"
+        formControlName="file"
+        [isInvalid]="isSubmitted() && fileControl.invalid"
+        [errorMessage]="fileErrorMessage"
+        label="Upload a CSV file containing the cases you want to link."
+        [fileSizeHint]="'Select a .csv file no larger than ' + maxFileSizeInMB + ' MB.'"
+        allowedFileTypes=".csv"
+      />
+
+      <div class="govuk-button-group">
+        <button id="submit-button" type="submit" class="govuk-button">Import linked cases</button>
+        <a routerLink="/admin/admin-tasks" class="govuk-link">Cancel</a>
+      </div>
+
+      <app-govuk-heading tag="h2" size="m">CSV file format</app-govuk-heading>
+
+      <p class="govuk-body">
+        The first row must contain column headings. The remaining rows must contain the following values in this order:
+      </p>
+
+      <ol class="govuk-list govuk-list--number">
+        <li>Case 1 case number</li>
+        <li>Courthouse</li>
+        <li>Case 2 case number</li>
+      </ol>
+
+      <p class="govuk-body">
+        Case 1 must already exist in DARTS. Case 2 will be created if it does not already exist. Both cases use the
+        supplied courthouse.
+      </p>
+    </form>
+  }
+}

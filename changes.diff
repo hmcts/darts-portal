@@ -1,0 +1,890 @@
+diff --git a/darts-api-stub/admin/case-link-imports/case-link-imports.js b/darts-api-stub/admin/case-link-imports/case-link-imports.js
+new file mode 100644
+index 00000000..6f8fbcba
+--- /dev/null
++++ b/darts-api-stub/admin/case-link-imports/case-link-imports.js
+@@ -0,0 +1,168 @@
++const express = require('express');
++const { formidable } = require('formidable');
++const { Writable } = require('node:stream');
++const router = express.Router();
++
++const defaultPageSize = 100;
++
++function createImport(importId, successfulRows, failedRows) {
++  return {
++    import_id: importId,
++    status: failedRows > 0 ? 'COMPLETED_WITH_ERRORS' : 'COMPLETED',
++    total_rows: successfulRows + failedRows,
++    successful_rows: successfulRows,
++    failed_rows: failedRows,
++    failures: createFailures(failedRows),
++  };
++}
++
++function getImportResult(importId) {
++  switch (importId) {
++    case 1:
++      return createImport(1, 4, 0);
++    case 2:
++      return createImport(2, 3, 1);
++    case 3:
++      return createImport(3, 45, 305);
++    case 5:
++      return createImport(5, 4, 0);
++    default:
++      return null;
++  }
++}
++
++function createFailures(count) {
++  return Array.from({ length: count }, (_, index) => ({
++    row_number: index + 2,
++    case_1_case_number: `TEST${String(index + 1).padStart(4, '0')}`,
++    case_1_courthouse: 'YORK',
++    case_2_case_number: `CPTEST${String(index + 1).padStart(4, '0')}`,
++    error_code: 'CASE_1_NOT_FOUND',
++    error_message: 'Case 1 does not exist and must already exist',
++  }));
++}
++
++function paginate(result, pageNumber = 1, pageSize = defaultPageSize) {
++  const startIndex = (pageNumber - 1) * pageSize;
++
++  return {
++    ...result,
++    current_page: pageNumber,
++    page_size: pageSize,
++    total_pages: Math.ceil(result.failed_rows / pageSize),
++    total_items: result.failed_rows,
++    failures: result.failures.slice(startIndex, startIndex + pageSize),
++  };
++}
++
++router.post('/', async (req, res) => {
++  try {
++    const form = formidable({
++      maxFiles: 1,
++      maxFileSize: 25 * 1024 * 1024,
++      allowEmptyFiles: true,
++      minFileSize: 0,
++      fileWriteStreamHandler: () =>
++        new Writable({
++          write(_chunk, _encoding, callback) {
++            callback();
++          },
++        }),
++    });
++    const [, files] = await form.parse(req);
++    const file = files.file?.[0];
++    if (!file) {
++      return res.status(400).json({
++        status: 400,
++        title: 'A CSV file must be supplied',
++      });
++    }
++
++    const filename = file.originalFilename?.toLowerCase();
++    let result;
++    let importId;
++    switch (filename) {
++      case 'partial-failure.csv':
++        importId = 2;
++        break;
++
++      case 'paginated-failures.csv':
++        importId = 3;
++        break;
++
++      case 'invalid.csv':
++        return res.status(422).json({
++          type: 'CASE_113',
++          title: 'The file must contain well-formed UTF-8 CSV',
++          status: 422,
++          import_id: 4,
++          error_code: 'MALFORMED_CSV',
++          error_message: 'The file must contain well-formed UTF-8 CSV',
++        });
++
++      case 'slow.csv':
++        await new Promise((resolve) => setTimeout(resolve, 5000));
++        importId = 5;
++        break;
++
++      case 'timeout.csv':
++        await new Promise((resolve) => setTimeout(resolve, 5000));
++
++        return res.status(504).json({
++          status: 504,
++          title: 'Gateway timeout',
++        });
++
++      default:
++        importId = 1;
++    }
++    result = getImportResult(importId);
++    return res.json(paginate(result));
++  } catch (error) {
++    const status = error.httpCode || 500;
++
++    return res.status(status).json({
++      status,
++      title: 'Unable to process the uploaded file',
++    });
++  }
++});
++
++router.get('/:importId/failures', async (req, res) => {
++  const importId = Number(req.params.importId);
++  const pageNumber = Number(req.query.page_number ?? 1);
++  const pageSize = Number(req.query.page_size ?? defaultPageSize);
++
++  if (!Number.isInteger(pageNumber) || pageNumber < 1 || !Number.isInteger(pageSize) || pageSize < 1) {
++    return res.status(400).json({
++      status: 400,
++      title: 'Invalid pagination parameters',
++    });
++  }
++
++  if (pageSize > defaultPageSize) {
++    return res.status(422).json({
++      status: 422,
++      title: 'Page size must not exceed 100',
++    });
++  }
++
++  const result = getImportResult(importId);
++
++  if (!result) {
++    return res.status(404).json({
++      status: 404,
++      title: 'Import not found',
++    });
++  }
++  if (importId === 3 && pageNumber === 3) {
++    return res.status(500).json({
++      status: 500,
++      title: 'Unable to retrieve failed rows',
++    });
++  }
++  await new Promise((resolve) => setTimeout(resolve, 1000));
++  return res.json(paginate(result, pageNumber, pageSize));
++});
++
++module.exports = router;
+diff --git a/darts-api-stub/admin/case-link-imports/samples/README.md b/darts-api-stub/admin/case-link-imports/samples/README.md
+new file mode 100644
+index 00000000..f8f83f9d
+--- /dev/null
++++ b/darts-api-stub/admin/case-link-imports/samples/README.md
+@@ -0,0 +1,36 @@
++# Case link import sample files
++
++These CSV files contain dummy data for testing the case link import functionality.
++
++The contents of the CSV files is irrelevant because the stub determines its response from the uploaded filename, rather than processing the contents of the CSV.
++
++## Sample files available
++
++| Filename | Simulated behaviour | Notes |
++| --- | --- | --- |
++| success.csv | 4 successful rows, no failures | For testing a green banner |
++| partial-failure.csv | 3 successful rows, 1 failure | For simply testing a red banner without paginated results |
++| paginated-failures.csv | 45 successful rows, 305 failures | For testing paginated failure record functionality |
++| invalid.csv | HTTP 422 - malformed CSV | For testing an invalid/corrupt CSV file |
++| slow.csv | Successful import after a 5-second delay | For observing the spinning page loading component |
++| timeout.csv | HTTP 504 after a 5-second delay | For testing system failures |
++
++Any other CSV filename returns the default successful response.
++
++## Pagination
++
++When uploading paginated-failures.csv, the stub simulates an import of 350 rows, comprising 45 successful rows and 305 failed rows, even though the file only contains 4 records.
++
++The failures are returned across four pages:
++
++| Page | Failure records | Response |
++| --- | --- | --- |
++| 1 | 100 | HTTP 200 |
++| 2 | 100 | HTTP 200 |
++| 3 | 100 | HTTP 500 (simulated error) |
++| 4 | 5 | HTTP 200 |
++
++Valid pagination requests have a simulated delay of 1 second.
++
++Page 3 deliberately returns an HTTP 500 response to allow
++testing of pagination error handling and recovery.
+diff --git a/darts-api-stub/admin/case-link-imports/samples/invalid.csv b/darts-api-stub/admin/case-link-imports/samples/invalid.csv
+new file mode 100644
+index 00000000..335e1943
+--- /dev/null
++++ b/darts-api-stub/admin/case-link-imports/samples/invalid.csv
+@@ -0,0 +1,2 @@
++XHIBIT_CASE,XHIBIT_COURTHOUSE,CP_URN
++"Unterminated quoted field
+diff --git a/darts-api-stub/admin/case-link-imports/samples/paginated-failures.csv b/darts-api-stub/admin/case-link-imports/samples/paginated-failures.csv
+new file mode 100644
+index 00000000..2491315e
+--- /dev/null
++++ b/darts-api-stub/admin/case-link-imports/samples/paginated-failures.csv
+@@ -0,0 +1,5 @@
++XHIBIT_CASE,XHIBIT_COURTHOUSE,CP_URN
++TEST001,YORK,TEST101
++TEST002,YORK,TEST102
++TEST003,YORK,TEST103
++TEST004,YORK,TEST104
+diff --git a/darts-api-stub/admin/case-link-imports/samples/partial-failure.csv b/darts-api-stub/admin/case-link-imports/samples/partial-failure.csv
+new file mode 100644
+index 00000000..2491315e
+--- /dev/null
++++ b/darts-api-stub/admin/case-link-imports/samples/partial-failure.csv
+@@ -0,0 +1,5 @@
++XHIBIT_CASE,XHIBIT_COURTHOUSE,CP_URN
++TEST001,YORK,TEST101
++TEST002,YORK,TEST102
++TEST003,YORK,TEST103
++TEST004,YORK,TEST104
+diff --git a/darts-api-stub/admin/case-link-imports/samples/slow.csv b/darts-api-stub/admin/case-link-imports/samples/slow.csv
+new file mode 100644
+index 00000000..2491315e
+--- /dev/null
++++ b/darts-api-stub/admin/case-link-imports/samples/slow.csv
+@@ -0,0 +1,5 @@
++XHIBIT_CASE,XHIBIT_COURTHOUSE,CP_URN
++TEST001,YORK,TEST101
++TEST002,YORK,TEST102
++TEST003,YORK,TEST103
++TEST004,YORK,TEST104
+diff --git a/darts-api-stub/admin/case-link-imports/samples/success.csv b/darts-api-stub/admin/case-link-imports/samples/success.csv
+new file mode 100644
+index 00000000..2491315e
+--- /dev/null
++++ b/darts-api-stub/admin/case-link-imports/samples/success.csv
+@@ -0,0 +1,5 @@
++XHIBIT_CASE,XHIBIT_COURTHOUSE,CP_URN
++TEST001,YORK,TEST101
++TEST002,YORK,TEST102
++TEST003,YORK,TEST103
++TEST004,YORK,TEST104
+diff --git a/darts-api-stub/admin/case-link-imports/samples/timeout.csv b/darts-api-stub/admin/case-link-imports/samples/timeout.csv
+new file mode 100644
+index 00000000..2491315e
+--- /dev/null
++++ b/darts-api-stub/admin/case-link-imports/samples/timeout.csv
+@@ -0,0 +1,5 @@
++XHIBIT_CASE,XHIBIT_COURTHOUSE,CP_URN
++TEST001,YORK,TEST101
++TEST002,YORK,TEST102
++TEST003,YORK,TEST103
++TEST004,YORK,TEST104
+diff --git a/darts-api-stub/index.js b/darts-api-stub/index.js
+index 6e392bc3..84422776 100644
+--- a/darts-api-stub/index.js
++++ b/darts-api-stub/index.js
+@@ -66,6 +66,7 @@ app.use('/admin/medias', require('./admin/medias/medias'));
+ app.use('/admin/media-requests', require('./admin/media-requests/media-requests'));
+ app.use('/admin/hidden-reasons', require('./admin//transcriptions/hidden-reasons'));
+ app.use('/admin/cases', require('./admin/cases/cases'));
++app.use('/admin/case-link-imports', require('./admin/case-link-imports/case-link-imports'));
+ app.use('/admin/events', require('./admin/events/events'));
+ app.use('/admin/hearings', require('./admin/hearings/hearings'));
+ app.use('/admin/node-register-management', require('./admin/node-registrations/node-registrations'));
+diff --git a/src/app/admin/components/admin-tasks/import-linked-cases/import-linked-cases.component.html b/src/app/admin/components/admin-tasks/import-linked-cases/import-linked-cases.component.html
+index 49d2e4bc..d78343ab 100644
+--- a/src/app/admin/components/admin-tasks/import-linked-cases/import-linked-cases.component.html
++++ b/src/app/admin/components/admin-tasks/import-linked-cases/import-linked-cases.component.html
+@@ -1,3 +1,64 @@
+-<a routerLink="/admin/admin-tasks" class="govuk-back-link">Back</a>
++@if (isImporting()) {
++  <app-loading text="Importing linked cases..." />
+ 
+-<app-govuk-heading>Import Linked Case CSV file</app-govuk-heading>
++  <p class="govuk-body govuk-!-text-align-centre" role="status">Please wait and do not close or refresh this page.</p>
++} @else {
++  <a routerLink="/admin/admin-tasks" class="govuk-back-link">Back</a>
++
++  <app-validation-error-summary [errors]="errors" />
++
++  <app-govuk-heading>Import Linked Case CSV file</app-govuk-heading>
++
++  @if (apiError(); as message) {
++    <div class="govuk-error-summary" role="alert">
++      <h2 class="govuk-error-summary__title">There is a problem</h2>
++      <div class="govuk-error-summary__body">
++        <p class="govuk-body">{{ message }}</p>
++      </div>
++    </div>
++  }
++
++  @if (importResult(); as result) {
++    <app-import-results
++      [result]="result"
++      [filename]="filename()"
++      [isLoadingPage]="isLoadingPage()"
++      [pageError]="pageError()"
++      (pageChange)="onPageChange($event)"
++    />
++  } @else {
++    <form [formGroup]="form" (ngSubmit)="onSubmit()">
++      <app-file-upload
++        id="case-link-import"
++        formControlName="file"
++        [isInvalid]="isSubmitted() && fileControl.invalid"
++        [errorMessage]="fileErrorMessage"
++        label="Upload a CSV file containing the cases you want to link."
++        [fileSizeHint]="'Select a .csv file no larger than ' + maxFileSizeInMB + ' MB.'"
++        allowedFileTypes=".csv"
++      />
++
++      <div class="govuk-button-group">
++        <button id="submit-button" type="submit" class="govuk-button">Import linked cases</button>
++        <a routerLink="/admin/admin-tasks" class="govuk-link">Cancel</a>
++      </div>
++
++      <app-govuk-heading tag="h2" size="m">CSV file format</app-govuk-heading>
++
++      <p class="govuk-body">
++        The first row must contain column headings. The remaining rows must contain the following values in this order:
++      </p>
++
++      <ol class="govuk-list govuk-list--number">
++        <li>Case 1 case number</li>
++        <li>Courthouse</li>
++        <li>Case 2 case number</li>
++      </ol>
++
++      <p class="govuk-body">
++        Case 1 must already exist in DARTS. Case 2 will be created if it does not already exist. Both cases use the
++        supplied courthouse.
++      </p>
++    </form>
++  }
++}
+diff --git a/src/app/admin/components/admin-tasks/import-linked-cases/import-linked-cases.component.ts b/src/app/admin/components/admin-tasks/import-linked-cases/import-linked-cases.component.ts
+index 75cae29d..b68823ca 100644
+--- a/src/app/admin/components/admin-tasks/import-linked-cases/import-linked-cases.component.ts
++++ b/src/app/admin/components/admin-tasks/import-linked-cases/import-linked-cases.component.ts
+@@ -1,11 +1,142 @@
+-import { Component } from '@angular/core';
++import { CaseLinkImportResponse } from '@admin-types/case-link-import/case-link-import.type';
++import { Component, DestroyRef, inject, signal } from '@angular/core';
++import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
++import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+ import { RouterLink } from '@angular/router';
++import { FileUploadComponent } from '@common/file-upload/file-upload.component';
+ import { GovukHeadingComponent } from '@common/govuk-heading/govuk-heading.component';
++import { LoadingComponent } from '@common/loading/loading.component';
++import { ValidationErrorSummaryComponent } from '@common/validation-error-summary/validation-error-summary.component';
++import { CaseLinkImportService } from '@services/case-link-import/case-link-import.service';
++import { maxFileSizeValidator } from '@validators/max-file-size.validator';
++import { finalize } from 'rxjs';
++import { HttpErrorResponse } from '@angular/common/http';
++import { ImportResultsComponent } from './import-results/import-results.component';
+ 
+ @Component({
+   selector: 'app-import-linked-cases',
+-  imports: [RouterLink, GovukHeadingComponent],
++  imports: [
++    RouterLink,
++    ReactiveFormsModule,
++    GovukHeadingComponent,
++    FileUploadComponent,
++    ValidationErrorSummaryComponent,
++    LoadingComponent,
++    ImportResultsComponent,
++  ],
+   templateUrl: './import-linked-cases.component.html',
+   styleUrl: './import-linked-cases.component.scss',
+ })
+-export class ImportLinkedCasesComponent {}
++export class ImportLinkedCasesComponent {
++  private readonly caseLinkImportService = inject(CaseLinkImportService);
++  private readonly destroyRef = inject(DestroyRef);
++
++  readonly maxFileSizeInMB = 25;
++
++  readonly isSubmitted = signal(false);
++  readonly isImporting = signal(false);
++  readonly importResult = signal<CaseLinkImportResponse | null>(null);
++  readonly apiError = signal<string | null>(null);
++  readonly filename = signal('');
++  readonly isLoadingPage = signal(false);
++  readonly pageError = signal<string | null>(null);
++
++  readonly fileControl = new FormControl<File | null>(null, [
++    Validators.required,
++    maxFileSizeValidator(this.maxFileSizeInMB, `The selected file must be ${this.maxFileSizeInMB}MB or smaller.`),
++  ]);
++
++  readonly form = new FormGroup({
++    file: this.fileControl,
++  });
++
++  get fileErrorMessage(): string {
++    if (!this.isSubmitted()) {
++      return '';
++    }
++
++    if (this.fileControl.hasError('required')) {
++      return 'Select a CSV file.';
++    }
++
++    if (this.fileControl.hasError('maxFileSize')) {
++      return this.fileControl.getError('maxFileSize').message;
++    }
++
++    return '';
++  }
++
++  get errors(): { fieldId: string; message: string }[] {
++    const message = this.fileErrorMessage;
++    return message ? [{ fieldId: 'file-upload-case-link-import', message }] : [];
++  }
++
++  onSubmit(): void {
++    if (this.isImporting() || this.importResult()) {
++      return;
++    }
++
++    this.isSubmitted.set(true);
++    this.apiError.set(null);
++
++    const file = this.fileControl.value;
++
++    if (this.fileControl.invalid || !file) {
++      return;
++    }
++
++    this.filename.set(file.name);
++    this.isImporting.set(true);
++
++    this.caseLinkImportService
++      .importCaseLinks(file)
++      .pipe(
++        takeUntilDestroyed(this.destroyRef),
++        finalize(() => this.isImporting.set(false))
++      )
++      .subscribe({
++        next: (result) => {
++          this.importResult.set(result);
++        },
++        error: (error: HttpErrorResponse) => {
++          this.fileControl.reset();
++          this.isSubmitted.set(false);
++
++          if ([400, 413, 422].includes(error.status)) {
++            this.apiError.set(
++              error.error?.error_message ?? error.error?.title ?? 'The selected CSV file could not be processed.'
++            );
++          } else {
++            this.apiError.set(
++              'Unable to confirm the outcome of the import. Check whether the import has completed before submitting the file again.'
++            );
++          }
++        },
++      });
++  }
++
++  onPageChange(page: number): void {
++    const result = this.importResult();
++    if (!result || this.isLoadingPage() || (page === result.currentPage && !this.pageError())) {
++      return;
++    }
++
++    this.isLoadingPage.set(true);
++    this.pageError.set(null);
++
++    this.caseLinkImportService
++      .getFailures(result.importId, page, result.pageSize)
++      .pipe(
++        takeUntilDestroyed(this.destroyRef),
++        finalize(() => this.isLoadingPage.set(false))
++      )
++      .subscribe({
++        next: (response) => {
++          this.importResult.set(response);
++        },
++        error: () => {
++          this.pageError.set(`Unable to load page ${page} of failed rows. Please try another page.`);
++        },
++      });
++  }
++}
+diff --git a/src/app/admin/components/admin-tasks/import-linked-cases/import-results/import-results.component.html b/src/app/admin/components/admin-tasks/import-linked-cases/import-results/import-results.component.html
+new file mode 100644
+index 00000000..e5ab5629
+--- /dev/null
++++ b/src/app/admin/components/admin-tasks/import-linked-cases/import-results/import-results.component.html
+@@ -0,0 +1,80 @@
++@if (isSuccessful()) {
++  <app-govuk-banner type="success" ariaLabel="Import successful" focusOnChange>
++    Case link import completed successfully.
++  </app-govuk-banner>
++} @else if (result().status === 'COMPLETED_WITH_ERRORS') {
++  <app-govuk-banner type="warning" ariaLabel="Import completed with errors" focusOnChange>
++    Case link import completed with errors.
++  </app-govuk-banner>
++} @else {
++  <app-govuk-banner type="warning" ariaLabel="Import status" focusOnChange>
++    Import status: {{ statusLabel() }}
++  </app-govuk-banner>
++}
++
++<app-govuk-heading tag="h2" size="m">Import summary</app-govuk-heading>
++
++<div govukSummaryContainer>
++  <dl govukSummaryList>
++    <div govukSummaryListRow>
++      <dt govukSummaryKey>Import ID</dt>
++      <dd govukSummaryValue>{{ result().importId }}</dd>
++    </div>
++
++    <div govukSummaryListRow>
++      <dt govukSummaryKey>Filename</dt>
++      <dd govukSummaryValue>{{ filename() }}</dd>
++    </div>
++
++    <div govukSummaryListRow>
++      <dt govukSummaryKey>Status</dt>
++      <dd govukSummaryValue>{{ statusLabel() }}</dd>
++    </div>
++
++    <div govukSummaryListRow>
++      <dt govukSummaryKey>Total rows</dt>
++      <dd govukSummaryValue>{{ result().totalRows }}</dd>
++    </div>
++
++    <div govukSummaryListRow>
++      <dt govukSummaryKey>Successful rows</dt>
++      <dd govukSummaryValue>{{ result().successfulRows }}</dd>
++    </div>
++
++    <div govukSummaryListRow>
++      <dt govukSummaryKey>Failed rows</dt>
++      <dd govukSummaryValue>{{ result().failedRows }}</dd>
++    </div>
++  </dl>
++</div>
++
++@if (result().failedRows > 0) {
++  <app-govuk-heading tag="h2" size="m">Failed rows</app-govuk-heading>
++
++  @if (pageError(); as message) {
++    <app-govuk-banner type="warning" ariaLabel="Unable to load failed rows" focusOnChange>
++      {{ message }}
++    </app-govuk-banner>
++  }
++
++  <div role="status" aria-live="polite">
++    @if (isLoadingPage()) {
++      <app-loading text="Loading failed rows..." size="small" />
++    }
++  </div>
++
++  <div [hidden]="isLoadingPage()">
++    <app-data-table
++      id="failed-rows-table"
++      [rows]="pageError() ? placeholderRow : result().failures"
++      [columns]="columns"
++      [backendPagination]="true"
++      [pagination]="true"
++      [pageLimit]="result().pageSize"
++      [totalItems]="result().totalItems"
++      [hiddenCaption]="true"
++      caption="Failed rows"
++      (pageChange)="onPageChange($event)"
++    />
++  </div>
++}
+diff --git a/src/app/admin/components/admin-tasks/import-linked-cases/import-results/import-results.component.scss b/src/app/admin/components/admin-tasks/import-linked-cases/import-results/import-results.component.scss
+new file mode 100644
+index 00000000..e69de29b
+diff --git a/src/app/admin/components/admin-tasks/import-linked-cases/import-results/import-results.component.spec.ts b/src/app/admin/components/admin-tasks/import-linked-cases/import-results/import-results.component.spec.ts
+new file mode 100644
+index 00000000..684d68f4
+--- /dev/null
++++ b/src/app/admin/components/admin-tasks/import-linked-cases/import-results/import-results.component.spec.ts
+@@ -0,0 +1,36 @@
++import { ComponentFixture, TestBed } from '@angular/core/testing';
++import { ImportResultsComponent } from './import-results.component';
++
++describe('ImportResultsComponent', () => {
++  let component: ImportResultsComponent;
++  let fixture: ComponentFixture<ImportResultsComponent>;
++
++  beforeEach(async () => {
++    await TestBed.configureTestingModule({
++      imports: [ImportResultsComponent],
++    }).compileComponents();
++
++    fixture = TestBed.createComponent(ImportResultsComponent);
++    component = fixture.componentInstance;
++
++    fixture.componentRef.setInput('filename', 'success.csv');
++    fixture.componentRef.setInput('result', {
++      importId: 1,
++      status: 'COMPLETED',
++      totalRows: 4,
++      successfulRows: 4,
++      failedRows: 0,
++      currentPage: 1,
++      pageSize: 100,
++      totalPages: 0,
++      totalItems: 0,
++      failures: [],
++    });
++
++    fixture.detectChanges();
++  });
++
++  it('should create', () => {
++    expect(component).toBeTruthy();
++  });
++});
+diff --git a/src/app/admin/components/admin-tasks/import-linked-cases/import-results/import-results.component.ts b/src/app/admin/components/admin-tasks/import-linked-cases/import-results/import-results.component.ts
+new file mode 100644
+index 00000000..647fb04b
+--- /dev/null
++++ b/src/app/admin/components/admin-tasks/import-linked-cases/import-results/import-results.component.ts
+@@ -0,0 +1,91 @@
++import { CaseLinkImportResponse } from '@admin-types/case-link-import/case-link-import.type';
++import { Component, computed, input, output } from '@angular/core';
++import { DataTableComponent } from '@common/data-table/data-table.component';
++import { GovukBannerComponent } from '@common/govuk-banner/govuk-banner.component';
++import { GovukHeadingComponent } from '@common/govuk-heading/govuk-heading.component';
++import { DatatableColumn } from '@core-types/index';
++import { GovukSummaryListDirectives } from '@directives/govuk-summary-list';
++import { LoadingComponent } from '@common/loading/loading.component';
++
++@Component({
++  selector: 'app-import-results',
++  imports: [
++    GovukBannerComponent,
++    GovukHeadingComponent,
++    GovukSummaryListDirectives,
++    DataTableComponent,
++    LoadingComponent,
++  ],
++  templateUrl: './import-results.component.html',
++  styleUrl: './import-results.component.scss',
++})
++export class ImportResultsComponent {
++  readonly result = input.required<CaseLinkImportResponse>();
++  readonly filename = input.required<string>();
++  readonly isLoadingPage = input(false);
++  readonly pageError = input<string | null>(null);
++  readonly pageChange = output<number>();
++
++  readonly placeholderRow = [
++    {
++      rowNumber: '-',
++      case1CaseNumber: '-',
++      case1Courthouse: '-',
++      case2CaseNumber: '-',
++      errorCode: '-',
++      errorMessage: '-',
++    },
++  ];
++
++  readonly columns: DatatableColumn[] = [
++    {
++      name: 'Row number',
++      prop: 'rowNumber',
++    },
++    {
++      name: 'Case 1 case number',
++      prop: 'case1CaseNumber',
++    },
++    {
++      name: 'Courthouse',
++      prop: 'case1Courthouse',
++    },
++    {
++      name: 'Case 2 case number',
++      prop: 'case2CaseNumber',
++    },
++    {
++      name: 'Error code',
++      prop: 'errorCode',
++    },
++    {
++      name: 'Error message',
++      prop: 'errorMessage',
++    },
++  ];
++
++  readonly isSuccessful = computed(() => this.result().status === 'COMPLETED' && this.result().failedRows === 0);
++
++  readonly statusLabel = computed(() => {
++    switch (this.result().status) {
++      case 'COMPLETED':
++        return 'Completed successfully';
++      case 'COMPLETED_WITH_ERRORS':
++        return 'Completed with errors';
++      case 'RECEIVED':
++        return 'Received';
++      case 'PROCESSING':
++        return 'Processing';
++      case 'REJECTED':
++        return 'Rejected';
++      case 'FAILED':
++        return 'Failed';
++      default:
++        return this.result().status;
++    }
++  });
++
++  onPageChange(page: number): void {
++    this.pageChange.emit(page);
++  }
++}
+diff --git a/src/app/admin/models/case-link-import/case-link-import.interface.ts b/src/app/admin/models/case-link-import/case-link-import.interface.ts
+new file mode 100644
+index 00000000..36d7b698
+--- /dev/null
++++ b/src/app/admin/models/case-link-import/case-link-import.interface.ts
+@@ -0,0 +1,21 @@
++export interface CaseLinkImportResponseData {
++  import_id: number;
++  status: string;
++  total_rows: number;
++  successful_rows: number;
++  failed_rows: number;
++  current_page: number;
++  page_size: number;
++  total_pages: number;
++  total_items: number;
++  failures: CaseLinkImportFailureData[];
++}
++
++export interface CaseLinkImportFailureData {
++  row_number: number;
++  case_1_case_number?: string | null;
++  case_1_courthouse?: string | null;
++  case_2_case_number?: string | null;
++  error_code: string;
++  error_message: string;
++}
+diff --git a/src/app/admin/models/case-link-import/case-link-import.type.ts b/src/app/admin/models/case-link-import/case-link-import.type.ts
+new file mode 100644
+index 00000000..8a13b301
+--- /dev/null
++++ b/src/app/admin/models/case-link-import/case-link-import.type.ts
+@@ -0,0 +1,21 @@
++export type CaseLinkImportResponse = {
++  importId: number;
++  status: string;
++  totalRows: number;
++  successfulRows: number;
++  failedRows: number;
++  currentPage: number;
++  pageSize: number;
++  totalPages: number;
++  totalItems: number;
++  failures: CaseLinkImportFailure[];
++};
++
++export type CaseLinkImportFailure = {
++  rowNumber: string;
++  case1CaseNumber: string;
++  case1Courthouse: string;
++  case2CaseNumber: string;
++  errorCode: string;
++  errorMessage: string;
++};
+diff --git a/src/app/admin/services/case-link-import/case-link-import.service.spec.ts b/src/app/admin/services/case-link-import/case-link-import.service.spec.ts
+new file mode 100644
+index 00000000..c2a070da
+--- /dev/null
++++ b/src/app/admin/services/case-link-import/case-link-import.service.spec.ts
+@@ -0,0 +1,15 @@
++import { TestBed } from '@angular/core/testing';
++import { CaseLinkImportService } from './case-link-import.service';
++
++describe('CaseLinkImportService', () => {
++  let service: CaseLinkImportService;
++
++  beforeEach(() => {
++    TestBed.configureTestingModule({});
++    service = TestBed.inject(CaseLinkImportService);
++  });
++
++  it('should be created', () => {
++    expect(service).toBeTruthy();
++  });
++});
+diff --git a/src/app/admin/services/case-link-import/case-link-import.service.ts b/src/app/admin/services/case-link-import/case-link-import.service.ts
+new file mode 100644
+index 00000000..900f5868
+--- /dev/null
++++ b/src/app/admin/services/case-link-import/case-link-import.service.ts
+@@ -0,0 +1,53 @@
++import { CaseLinkImportResponseData } from '@admin-types/case-link-import/case-link-import.interface';
++import { CaseLinkImportResponse } from '@admin-types/case-link-import/case-link-import.type';
++import { HttpClient } from '@angular/common/http';
++import { inject, Injectable } from '@angular/core';
++import { map, Observable } from 'rxjs';
++
++@Injectable({
++  providedIn: 'root',
++})
++export class CaseLinkImportService {
++  private readonly http = inject(HttpClient);
++  private readonly baseUrl = '/api/admin/case-link-imports';
++
++  importCaseLinks(file: File): Observable<CaseLinkImportResponse> {
++    const formData = new FormData();
++    const csvFile = file.type === 'text/csv' ? file : new File([file], file.name, { type: 'text/csv' });
++    formData.append('file', csvFile, csvFile.name);
++    return this.http.post<CaseLinkImportResponseData>(this.baseUrl, formData).pipe(map(this.mapResponse));
++  }
++
++  getFailures(importId: number, pageNumber: number, pageSize: number): Observable<CaseLinkImportResponse> {
++    return this.http
++      .get<CaseLinkImportResponseData>(`${this.baseUrl}/${importId}/failures`, {
++        params: {
++          page_number: pageNumber,
++          page_size: pageSize,
++        },
++      })
++      .pipe(map(this.mapResponse));
++  }
++
++  private mapResponse(response: CaseLinkImportResponseData): CaseLinkImportResponse {
++    return {
++      importId: response.import_id,
++      status: response.status,
++      totalRows: response.total_rows,
++      successfulRows: response.successful_rows,
++      failedRows: response.failed_rows,
++      currentPage: response.current_page,
++      pageSize: response.page_size,
++      totalPages: response.total_pages,
++      totalItems: response.total_items,
++      failures: response.failures.map((failure) => ({
++        rowNumber: String(failure.row_number),
++        case1CaseNumber: failure.case_1_case_number ?? '',
++        case1Courthouse: failure.case_1_courthouse ?? '',
++        case2CaseNumber: failure.case_2_case_number ?? '',
++        errorCode: failure.error_code,
++        errorMessage: failure.error_message,
++      })),
++    };
++  }
++}
+diff --git a/src/app/core/services/error/error-message.service.ts b/src/app/core/services/error/error-message.service.ts
+index 9ba6a58b..937bebb4 100644
+--- a/src/app/core/services/error/error-message.service.ts
++++ b/src/app/core/services/error/error-message.service.ts
+@@ -18,6 +18,11 @@ const subscribedEndpoints = [
+   { endpoint: '/api/admin/users', responses: [409] },
+   { endpoint: '/api/admin/retention-policy-types', responses: [400, 422, 409] },
+   { endpoint: '/api/admin/event-mappings', responses: [409] },
++  { endpoint: '/api/admin/case-link-imports', responses: [400, 413, 422, 500, 502, 503, 504] },
++  {
++    endpoint: new RegExp(`/api/admin/case-link-imports/${regexIdPlaceholder}/failures`),
++    responses: [500, 502, 503, 504],
++  },
+   { endpoint: new RegExp(`/api/admin/medias/${regexIdPlaceholder}/hide`), responses: [409] },
+   { endpoint: new RegExp(`/api/admin/${regexWordPlaceholder}/search`), responses: [400, 422] },
+   { endpoint: new RegExp(`/api/hearings/${regexIdPlaceholder}/transcripts`), responses: [403] },

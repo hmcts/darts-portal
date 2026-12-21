@@ -18,6 +18,11 @@ const subscribedEndpoints = [
   { endpoint: '/api/admin/users', responses: [409] },
   { endpoint: '/api/admin/retention-policy-types', responses: [400, 422, 409] },
   { endpoint: '/api/admin/event-mappings', responses: [409] },
+  { endpoint: '/api/admin/case-link-imports', responses: [400, 413, 422, 500, 502, 503, 504] },
+  {
+    endpoint: new RegExp(`/api/admin/case-link-imports/${regexIdPlaceholder}/failures`),
+    responses: [500, 502, 503, 504],
+  },
   { endpoint: new RegExp(`/api/admin/medias/${regexIdPlaceholder}/hide`), responses: [409] },
   { endpoint: new RegExp(`/api/admin/${regexWordPlaceholder}/search`), responses: [400, 422] },
   { endpoint: new RegExp(`/api/hearings/${regexIdPlaceholder}/transcripts`), responses: [403] },
