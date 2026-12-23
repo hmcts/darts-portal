@@ -14,30 +14,23 @@ This is primarily an Angular app that runs through a node.js server. There are f
 Running the application requires the following tools to be installed in your environment:
 
 - [Node.js](https://nodejs.org/) v22.22.3 or later
-- [yarn](https://yarnpkg.com/) v3
+- [Yarn](https://yarnpkg.com/) 4.19.0
 - [Docker](https://www.docker.com)(optional)
 
-### Install Dependencies
+### Quick start: API stub (recommended)
 
-Install dependencies by executing the following command:
-
-```bash
-yarn
-```
-
-### Local Development Strategies
-
-There are four different ways to develop locally:
-
-## 1. API Stub
-
-To run darts-portal against node.js API stub:
+From the repository root, install dependencies and start the portal with the API stub:
 
 ```bash
+yarn install
 yarn dev:darts-api-stub
 ```
 
-## 2. Run in staging environment
+Open [http://localhost:3000](http://localhost:3000). No separate DARTS API is needed in this mode.
+
+### Other local development options
+
+#### Run against the staging API
 
 To run darts-portal against staging API :
 
@@ -45,7 +38,7 @@ To run darts-portal against staging API :
 yarn dev:darts-api-stg
 ```
 
-## 3. Demo environment
+#### Run against the demo API
 
 To run darts-portal locally against demo API:
 
@@ -53,17 +46,15 @@ To run darts-portal locally against demo API:
 yarn dev:darts-api-demo
 ```
 
-## 4. Local darts-portal with local darts-api
+#### Run against a local DARTS API
 
-To run darts-portal Angular & node.js frontend with [darts-api](https://github.com/hmcts/darts-api):
+Start [DARTS API](https://github.com/hmcts/darts-api) separately, then run:
 
 ```bash
 yarn dev
 ```
 
-The applications's home page will be available at https://localhost:3000.
-
-Note this is running both node.js and Angular and expects the ([darts-api](https://github.com/hmcts/darts-api)) to also be running locally to function correctly
+`yarn dev` starts the Angular and Node.js processes, but not the DARTS API. It expects the API at `http://localhost:4550` by default, as configured in [`config/default.json`](config/default.json). Open the portal at [http://localhost:3000](http://localhost:3000).
 
 ## Build
 
